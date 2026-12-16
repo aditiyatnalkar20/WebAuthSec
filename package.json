@@ -1,0 +1,15 @@
+{
+  "name": "webauthsec-comparative-testbed",
+  "version": "1.0.0",
+  "description": "Comparative Testbed for Web Authentication and Authorization Mechanisms",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3"
+  }
+}

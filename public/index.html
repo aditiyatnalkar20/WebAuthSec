@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebAuthSec — Comparative Authentication & Authorization Testbed</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #ffffff; color: #111111; margin: 0; padding: 18px; }
+    .container { max-width: 1140px; margin: 0 auto; }
+    header { border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 18.5px; margin: 0; }
+    .subtitle { font-size: 12px; color: #444; margin-top: 3px; }
+    .mode-box { display: flex; align-items: center; gap: 8px; border: 1.5px solid #111; padding: 7px 10px; border-radius: 6px; background: #f8f9fa; }
+    button { cursor: pointer; padding: 7px 11px; border: 1.5px solid #111; background: #fff; color: #111; font-weight: 600; border-radius: 4px; font-size: 12px; }
+    button:hover { background: #eee; }
+    button.active-mode { background: #111; color: #fff; }
+    button.primary { background: #111; color: #fff; }
+    button.primary:hover { background: #333; }
+
+    .analogy-bar { border: 1.5px solid #222; background: #f9f9f9; border-radius: 6px; padding: 9px 14px; margin-bottom: 12px; font-size: 12px; line-height: 1.4; }
+    .analogy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 5px; }
+    .analogy-item { border-left: 3px solid #111; padding-left: 10px; }
+
+    .pipeline-box { border: 1.5px solid #222; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; background: #fff; }
+    .pipeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .pipeline-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #222; }
+    .support-tag { font-size: 11px; border: 1px solid #444; padding: 2px 8px; border-radius: 3px; background: #f2f2f2; }
+    .gates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .gate { border: 1.5px solid #888; border-radius: 5px; padding: 8px; text-align: center; background: #fafafa; }
+    .gate.passed { border: 2px solid #111; background: #eef7ee; }
+    .gate.blocked { border: 2.5px solid #111; background: #111; color: #fff; }
+    .gate-name { font-weight: 700; font-size: 12px; }
+    .gate-desc { font-size: 11px; margin-top: 3px; opacity: 0.9; }
+    .gate-status { font-size: 11px; font-weight: 700; margin-top: 5px; text-transform: uppercase; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .card { border: 1.5px solid #222; border-radius: 6px; padding: 14px; background: #fff; }
+    .card h2 { font-size: 13.5px; margin: 0 0 10px 0; border-bottom: 1px solid #ccc; padding-bottom: 6px; text-transform: uppercase; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .verdict { border: 1.5px solid #111; background: #f4f4f4; padding: 8px 10px; border-radius: 4px; font-size: 12px; margin-bottom: 10px; line-height: 1.4; }
+    .verdict.danger { border-width: 2px; background: #fff0f0; }
+    .verdict.safe { border-width: 2px; background: #f0f8f0; }
+
+    pre { background: #f7f7f7; border: 1px solid #ccc; padding: 9px; border-radius: 4px; font-size: 11.5px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 0; max-height: 200px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { border: 1px solid #333; padding: 6px 8px; text-align: left; }
+    th { background: #efefef; font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 6px; border: 1px solid #111; border-radius: 3px; font-weight: 700; font-size: 11px; }
+    .badge-ok { background: #e8f5e9; }
+    .badge-fail { background: #ffebee; }
+    .full-width { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>WebAuthSec: Authentication & Authorization Comparative Testbed</h1>
+      <div class="subtitle">SPPU T.E. E&TC Technical Seminar (ELC-342-ETC) | Local Single-Process Demonstration Prototype</div>
+    </div>
+    <div class="mode-box">
+      <span style="font-size:12px;"><strong>Demo Mode:</strong></span>
+      <button id="btnBaseline" class="active-mode" onclick="setMode('BASELINE')">Mode 1: Baseline (JWT + RBAC)</button>
+      <button id="btnHardened" onclick="setMode('HARDENED')">Mode 2: Hardened (4-Gate Guard)</button>
+    </div>
+  </header>
+
+  <div class="analogy-bar">
+    <strong>Conceptual Overview (Hotel Keycard Analogy):</strong>
+    <div class="analogy-grid">
+      <div class="analogy-item">
+        <strong>Authentication ("Who are you?"):</strong> Issuing a verified room keycard (<em>HttpOnly Session Cookie</em> or <em>Signed JWT</em>) after checking credentials.
+      </div>
+      <div class="analogy-item">
+        <strong>Authorization ("Which room can you open?"):</strong> Mode 1 checks only if you hold a valid guest card (exposing Bob's room to Alice). Mode 2 enforces both role and room ownership.
+      </div>
+    </div>
+  </div>
+
+  <div class="pipeline-box">
+    <div class="pipeline-header">
+      <span class="pipeline-title">Revised Four-Gate Request Pipeline</span>
+      <span class="support-tag">Supporting Response Control: CSP, HSTS & X-Frame-Options: DENY</span>
+    </div>
+    <div class="gates">
+      <div class="gate" id="gate1">
+        <div class="gate-name">Gate 1: JWT Validation</div>
+        <div class="gate-desc">Signature, Alg, Expiry, iss & aud</div>
+        <div class="gate-status" id="g1Status">Waiting</div>
+      </div>
+      <div class="gate" id="gate2">
+        <div class="gate-name">Gate 2: Login Context</div>
+        <div class="gate-desc">Retries, IP & UA Score &ge; 80%</div>
+        <div class="gate-status" id="g2Status">Waiting</div>
+      </div>
+      <div class="gate" id="gate3">
+        <div class="gate-name">Gate 3: RBAC Policy</div>
+        <div class="gate-desc">Role & Operation Permission</div>
+        <div class="gate-status" id="g3Status">Waiting</div>
+      </div>
+      <div class="gate" id="gate4">
+        <div class="gate-name">Gate 4: Object Ownership</div>
+        <div class="gate-desc">token.sub == record.ownerId</div>
+        <div class="gate-status" id="g4Status">Waiting</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Step 1: Login & Identity Verification (Alice)</h2>
+      <div class="btn-group">
+        <button onclick="testSessionLogin()">1A. Stateful Session Cookie</button>
+        <button class="primary" onclick="testJwtLogin(false)">1B. Stateless JWT Login</button>
+        <button onclick="testJwtLogin(true)">1C. Anomalous Context Login</button>
+      </div>
+      <div class="verdict" id="authVerdict">
+        <strong>Summary:</strong> Select a login flow above to test credential issuance and login-time contextual risk scoring.
+      </div>
+      <pre id="authOutput">JSON response will appear here...</pre>
+    </div>
+
+    <div class="card">
+      <h2>2. Step 2: Authorization & Attack Simulation</h2>
+      <div class="btn-group">
+        <button onclick="testAccess('rec_101', false)">2A. Own Record (rec_101)</button>
+        <button class="primary" onclick="testAccess('rec_102', false)">2B. IDOR Attack (Bob's rec_102)</button>
+        <button onclick="testVerticalEscalation()">2C. Vertical Escalation (DELETE)</button>
+        <button onclick="testAccess('rec_101', true)">2D. Tampered JWT</button>
+      </div>
+      <div class="verdict" id="authzVerdict">
+        <strong>Summary:</strong> Log in via 1B first, then test 2A–2D in Mode 1 vs. Mode 2.
+      </div>
+      <pre id="authzOutput">JSON response will appear here...</pre>
+    </div>
+
+    <div class="card full-width">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ccc; padding-bottom:6px; margin-bottom:8px;">
+        <h2 style="border:none; margin:0; padding:0;">3. Automated 100-Request HTTP Benchmark (Real Loopback Execution)</h2>
+        <button class="primary" onclick="runBenchmark()">Run 100-Request HTTP Benchmark</button>
+      </div>
+      <div id="benchmarkContainer">
+        <p style="font-size:12px; color:#444; margin:0;">Executes 100 live HTTP requests per mode across all five scenarios and computes Mean, Median, and p95 latency alongside Attack Block and False Positive rates.</p>
+      </div>
+    </div>
+
+    <div class="card full-width">
+      <h2>4. Live Security Audit Trail (Credentials Redacted)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Mode</th>
+            <th>Checkpoint</th>
+            <th>HTTP Decision</th>
+            <th>Event Detail</th>
+            <th>Latency</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentJwt = '';
+  let activeMode = 'BASELINE';
+
+  function updateGates(states) {
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById('gate' + i);
+      const st = document.getElementById('g' + i + 'Status');
+      const val = states[i - 1];
+      el.className = 'gate' + (val === 'PASSED' ? ' passed' : val === 'BLOCKED' ? ' blocked' : '');
+      st.textContent = val;
+    }
+  }
+
+  async function refreshLogs() {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    activeMode = data.securityMode;
+    document.getElementById('btnBaseline').className = activeMode === 'BASELINE' ? 'active-mode' : '';
+    document.getElementById('btnHardened').className = activeMode === 'HARDENED' ? 'active-mode' : '';
+    const tbody = document.getElementById('logTableBody');
+    tbody.innerHTML = data.auditLogs.map(l => `
+      <tr>
+        <td>${l.timestamp}</td>
+        <td><strong>${l.mode}</strong></td>
+        <td>${l.gate}</td>
+        <td><span class="badge ${l.status.includes('200') && !l.status.includes('LEAK') ? 'badge-ok' : 'badge-fail'}">${l.status}</span></td>
+        <td>${l.detail}</td>
+        <td>${l.latencyMs} ms</td>
+      </tr>
+    `).join('');
+  }
+
+  async function setMode(mode) {
+    await fetch('/api/mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode })
+    });
+    updateGates(['Waiting', 'Waiting', 'Waiting', 'Waiting']);
+    refreshLogs();
+  }
+
+  async function testSessionLogin() {
+    const res = await fetch('/api/auth/session-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'alice', password: 'DemoAlice#2026' })
+    });
+    const data = await res.json();
+    const v = document.getElementById('authVerdict');
+    v.className = 'verdict safe';
+    v.innerHTML = `<strong>Stateful Session Issued:</strong> Server stored session state in memory and set an <code>HttpOnly; SameSite=Strict</code> cookie (${data.cookieBytes} bytes).`;
+    updateGates(['SKIPPED', 'SKIPPED', 'Waiting', 'Waiting']);
+    document.getElementById('authOutput').textContent = JSON.stringify(data, null, 2);
+    refreshLogs();
+  }
+
+  async function testJwtLogin(simulateContextAnomaly) {
+    const res = await fetch('/api/auth/jwt-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'alice', password: 'DemoAlice#2026', simulateContextAnomaly })
+    });
+    const data = await res.json();
+    const v = document.getElementById('authVerdict');
+
+    if (data.blocked) {
+      v.className = 'verdict safe';
+      v.innerHTML = `<strong>BLOCKED AT GATE 2 (403 Step-Up Challenge):</strong> Simulated login trust score (${data.trustScore}%) fell below 80%. Token issuance halted.`;
+      updateGates(['PASSED', 'BLOCKED', 'STOPPED', 'STOPPED']);
+    } else {
+      currentJwt = data.token;
+      if (simulateContextAnomaly) {
+        v.className = 'verdict danger';
+        v.innerHTML = `<strong>BASELINE EXPOSURE:</strong> Login context trust score was only ${data.trustScore}%, yet Mode 1 issued an unrestricted JWT (${data.headerBytes} bytes).`;
+        updateGates(['PASSED', 'SKIPPED', 'Waiting', 'Waiting']);
+      } else {
+        v.className = 'verdict safe';
+        v.innerHTML = `<strong>Stateless JWT Issued:</strong> Signed HS256 token (${data.headerBytes} bytes) issued with login trust score ${data.trustScore}%.`;
+        updateGates(['PASSED', 'PASSED', 'Waiting', 'Waiting']);
+      }
+    }
+    document.getElementById('authOutput').textContent = JSON.stringify(data, null, 2);
+    refreshLogs();
+  }
+
+  async function testAccess(recordId, tamperToken) {
+    let tokenToUse = currentJwt;
+    if (tamperToken && currentJwt) {
+      tokenToUse = currentJwt.slice(0, -6) + 'XXXXXX';
+    }
+    const res = await fetch(`/api/records/${recordId}`, {
+      headers: { Authorization: tokenToUse ? `Bearer ${tokenToUse}` : '' }
+    });
+    const data = await res.json();
+    const v = document.getElementById('authzVerdict');
+
+    if (data.status === 401) {
+      v.className = 'verdict safe';
+      v.innerHTML = `<strong>BLOCKED AT GATE 1 (401 Unauthorized):</strong> ${data.error}.`;
+      updateGates(['BLOCKED', 'STOPPED', 'STOPPED', 'STOPPED']);
+    } else if (data.status === 403) {
+      v.className = 'verdict safe';
+      v.innerHTML = `<strong>IDOR BLOCKED AT GATE 4 (403 Forbidden):</strong> ${data.error}`;
+      updateGates(['PASSED', 'PASSED', 'PASSED', 'BLOCKED']);
+    } else if (data.vulnerabilityTriggered) {
+      v.className = 'verdict danger';
+      v.innerHTML = `<strong>IDOR VULNERABILITY TRIGGERED (200 OK):</strong> Gate 3 passed role="user", leaking Bob's synthetic record (${recordId}) because Mode 1 skips Gate 4.`;
+      updateGates(['PASSED', 'SKIPPED', 'PASSED', 'SKIPPED']);
+    } else {
+      v.className = 'verdict safe';
+      v.innerHTML = `<strong>AUTHORIZED ACCESS (200 OK):</strong> Ownership verified for ${recordId}.`;
+      updateGates(['PASSED', 'PASSED', 'PASSED', 'PASSED']);
+    }
+    document.getElementById('authzOutput').textContent = JSON.stringify(data, null, 2);
+    refreshLogs();
+  }
+
+  async function testVerticalEscalation() {
+    const res = await fetch('/api/admin/records/rec_101', {
+      method: 'DELETE',
+      headers: { Authorization: currentJwt ? `Bearer ${currentJwt}` : '' }
+    });
+    const data = await res.json();
+    const v = document.getElementById('authzVerdict');
+    v.className = 'verdict safe';
+    v.innerHTML = `<strong>BLOCKED AT GATE 3 (403 Forbidden):</strong> ${data.error || 'Unauthorized'}`;
+    updateGates(['PASSED', 'PASSED', 'BLOCKED', 'STOPPED']);
+    document.getElementById('authzOutput').textContent = JSON.stringify(data, null, 2);
+    refreshLogs();
+  }
+
+  async function runBenchmark() {
+    const container = document.getElementById('benchmarkContainer');
+    container.innerHTML = '<p style="font-size:12px;">Executing 200 live HTTP requests across Baseline and Hardened modes...</p>';
+    const res = await fetch('/api/benchmark');
+    const data = await res.json();
+    container.innerHTML = `
+      <p style="font-size:11.5px; color:#333; margin:0 0 6px 0;"><strong>Environment:</strong> ${data.environment}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Mechanism / Architecture</th>
+            <th>Header / Cookie Size</th>
+            <th>Mean Latency</th>
+            <th>Median (p50)</th>
+            <th>p95 Latency</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.latencyComparison.map(m => `
+            <tr>
+              <td><strong>${m.mechanism}</strong></td>
+              <td>${m.credentialBytes} Bytes</td>
+              <td>${m.meanMs} ms</td>
+              <td>${m.medianMs} ms</td>
+              <td>${m.p95Ms} ms</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      <br/>
+      <table>
+        <thead>
+          <tr>
+            <th>Synthetic Scenario (N = 100 HTTP Requests)</th>
+            <th>Count</th>
+            <th>Blocked in Mode 1 (Baseline)</th>
+            <th>Blocked in Mode 2 (Hardened)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.scenarioBreakdown.map(b => `
+            <tr>
+              <td>${b.scenario}</td>
+              <td>${b.count}</td>
+              <td>${b.baselineBlocked} / ${b.count}</td>
+              <td><strong>${b.hardenedBlocked} / ${b.count}</strong></td>
+            </tr>
+          `).join('')}
+          <tr>
+            <td colspan="2"><strong>Aggregate Security Rates (60 Attack / 40 Legitimate)</strong></td>
+            <td>Block: ${data.securitySummary.baseline.attackBlockRate}% | FP: ${data.securitySummary.baseline.falsePositiveRate}% | FN: ${data.securitySummary.baseline.falseNegativeRate}%</td>
+            <td><strong>Block: ${data.securitySummary.hardened.attackBlockRate}% | FP: ${data.securitySummary.hardened.falsePositiveRate}% | FN: ${data.securitySummary.hardened.falseNegativeRate}%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+    refreshLogs();
+  }
+
+  refreshLogs();
+</script>
+</body>
+</html>
